@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import type { ComputedStyleEntry, HistoryStatus } from "../types";
+import type { AiProvider, ComputedStyleEntry, HistoryStatus } from "../types";
 import { formatHtml } from "../utils/domUtils";
+import type { RuntimeAiSettings } from "./AIDomInspector";
 import { HtmlSyntaxEditor } from "./HtmlSyntaxEditor";
 import {
   AlertIcon,
@@ -8,6 +9,7 @@ import {
   CodeIcon,
   CopyIcon,
   RedoIcon,
+  SettingsIcon,
   SparklesIcon,
   UndoIcon,
   WandIcon
@@ -22,6 +24,9 @@ interface CodeAndAiPanelProps {
   aiLoading: boolean;
   aiError: string | null;
   hasAiConfig: boolean;
+  hasCustomHandler: boolean;
+  runtimeAiSettings: RuntimeAiSettings;
+  onChangeRuntimeAiSettings: (next: RuntimeAiSettings) => void;
   onCodeChange: (html: string) => boolean;
   onAiSubmit: (prompt: string) => Promise<boolean>;
   onUndo: () => boolean;
@@ -45,6 +50,9 @@ export const CodeAndAiPanel: React.FC<CodeAndAiPanelProps> = ({
   aiLoading,
   aiError,
   hasAiConfig,
+  hasCustomHandler,
+  runtimeAiSettings,
+  onChangeRuntimeAiSettings,
   onCodeChange,
   onAiSubmit,
   onUndo,
@@ -58,6 +66,7 @@ export const CodeAndAiPanel: React.FC<CodeAndAiPanelProps> = ({
   const [copiedStyleProp, setCopiedStyleProp] = useState<string | null>(null);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiSuccess, setAiSuccess] = useState(false);
+  const [showAiSettings, setShowAiSettings] = useState(false);
 
   const skipNextSyncRef = useRef(false);
 
@@ -298,21 +307,117 @@ export const CodeAndAiPanel: React.FC<CodeAndAiPanelProps> = ({
               <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                 Describe UI Change
               </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                  hasAiConfig
-                    ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
-                    : "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30"
-                }`}
-              >
+              <div className="flex items-center gap-1.5">
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    hasAiConfig ? "bg-emerald-400" : "bg-amber-400"
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                    hasAiConfig
+                      ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
+                      : "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30"
                   }`}
-                />
-                {hasAiConfig ? "AI Connected" : "No AI Prop Configured"}
-              </span>
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      hasAiConfig ? "bg-emerald-400" : "bg-amber-400"
+                    }`}
+                  />
+                  {hasAiConfig ? "AI Connected" : "Setup API Key"}
+                </span>
+
+                {!hasCustomHandler && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAiSettings((s) => !s)}
+                    title="Configure OpenAI / Gemini API settings"
+                    className={`flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                      showAiSettings
+                        ? "border-indigo-500/50 bg-indigo-500/20 text-indigo-200"
+                        : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                    }`}
+                  >
+                    <SettingsIcon className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
+
+            {!hasCustomHandler && showAiSettings && (
+              <div className="flex flex-col gap-2 rounded-lg border border-zinc-800 bg-zinc-900/70 p-2.5 text-xs">
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] font-medium text-zinc-400">
+                      Provider
+                    </span>
+                    <select
+                      value={runtimeAiSettings.provider}
+                      onChange={(e) =>
+                        onChangeRuntimeAiSettings({
+                          ...runtimeAiSettings,
+                          provider: e.target.value as AiProvider
+                        })
+                      }
+                      className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-100 outline-none focus:border-indigo-500"
+                    >
+                      <option value="auto">Auto-detect</option>
+                      <option value="openai">OpenAI Compatible</option>
+                      <option value="gemini">Google Gemini</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] font-medium text-zinc-400">
+                      Model (optional)
+                    </span>
+                    <input
+                      type="text"
+                      value={runtimeAiSettings.model}
+                      onChange={(e) =>
+                        onChangeRuntimeAiSettings({
+                          ...runtimeAiSettings,
+                          model: e.target.value
+                        })
+                      }
+                      placeholder="gpt-4o-mini / gemini-2.0-flash"
+                      className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-100 placeholder-zinc-500 outline-none focus:border-indigo-500"
+                    />
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-medium text-zinc-400">
+                    API Key (stored locally in browser)
+                  </span>
+                  <input
+                    type="password"
+                    value={runtimeAiSettings.apiKey}
+                    onChange={(e) =>
+                      onChangeRuntimeAiSettings({
+                        ...runtimeAiSettings,
+                        apiKey: e.target.value
+                      })
+                    }
+                    placeholder="sk-... or AIza..."
+                    className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-100 placeholder-zinc-500 outline-none focus:border-indigo-500"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-medium text-zinc-400">
+                    Custom Endpoint (optional)
+                  </span>
+                  <input
+                    type="text"
+                    value={runtimeAiSettings.apiEndpoint}
+                    onChange={(e) =>
+                      onChangeRuntimeAiSettings({
+                        ...runtimeAiSettings,
+                        apiEndpoint: e.target.value
+                      })
+                    }
+                    placeholder="https://api.openai.com/v1/chat/completions"
+                    className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-100 placeholder-zinc-500 outline-none focus:border-indigo-500"
+                  />
+                </label>
+              </div>
+            )}
 
             <textarea
               value={aiPrompt}

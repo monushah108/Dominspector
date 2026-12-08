@@ -1,10 +1,38 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useElementInspector } from "../hooks/useElementInspector";
-import type { AIDomInspectorProps, InspectorPosition } from "../types";
+import type { AIDomInspectorProps, AiProvider, InspectorPosition } from "../types";
 import { HighlightOverlay } from "./HighlightOverlay";
 import { CloseIcon, CrosshairIcon, SparklesIcon } from "./Icons";
 import { InspectorPopup } from "./InspectorPopup";
 import { ShadowPortal } from "./ShadowPortal";
+
+export interface RuntimeAiSettings {
+  provider: AiProvider;
+  apiEndpoint: string;
+  apiKey: string;
+  model: string;
+}
+
+const STORAGE_KEY = "aidi_runtime_ai_config";
+
+function loadRuntimeAiSettings(): RuntimeAiSettings {
+  if (typeof window === "undefined") {
+    return { provider: "auto", apiEndpoint: "", apiKey: "", model: "" };
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { provider: "auto", apiEndpoint: "", apiKey: "", model: "" };
+    const parsed = JSON.parse(raw) as Partial<RuntimeAiSettings>;
+    return {
+      provider: parsed.provider || "auto",
+      apiEndpoint: parsed.apiEndpoint || "",
+      apiKey: parsed.apiKey || "",
+      model: parsed.model || ""
+    };
+  } catch {
+    return { provider: "auto", apiEndpoint: "", apiKey: "", model: "" };
+  }
+}
 
 const POSITION_CLASSES: Record<InspectorPosition, string> = {
   "bottom-right": "bottom-5 right-5",
@@ -26,18 +54,36 @@ export const AIDomInspector: React.FC<AIDomInspectorProps> = ({
   onElementSelect,
   onElementMutate
 }) => {
+  const [runtimeAi, setRuntimeAi] = useState<RuntimeAiSettings>(() =>
+    loadRuntimeAiSettings()
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(runtimeAi));
+    } catch {
+      // ignore storage errors in restricted environments
+    }
+  }, [runtimeAi]);
+
+  const effectiveEndpoint = apiEndpoint || runtimeAi.apiEndpoint || undefined;
+  const effectiveKey = apiKey || runtimeAi.apiKey || undefined;
+  const effectiveModel = model || runtimeAi.model || undefined;
+  const effectiveProvider =
+    provider !== "auto" ? provider : runtimeAi.provider || "auto";
+
   const inspector = useElementInspector({
     disabled,
     onAiEdit,
-    apiEndpoint,
-    apiKey,
-    model,
-    provider,
+    apiEndpoint: effectiveEndpoint,
+    apiKey: effectiveKey,
+    model: effectiveModel,
+    provider: effectiveProvider,
     onElementSelect,
     onElementMutate
   });
 
-  const hasAiConfig = Boolean(onAiEdit || apiEndpoint || apiKey);
+  const hasAiConfig = Boolean(onAiEdit || effectiveEndpoint || effectiveKey);
 
   return (
     <>
@@ -69,6 +115,9 @@ export const AIDomInspector: React.FC<AIDomInspectorProps> = ({
               aiLoading={inspector.aiLoading}
               aiError={inspector.aiError}
               hasAiConfig={hasAiConfig}
+              hasCustomHandler={Boolean(onAiEdit)}
+              runtimeAiSettings={runtimeAi}
+              onChangeRuntimeAiSettings={setRuntimeAi}
               onClose={inspector.closePopup}
               onReInspect={inspector.startInspection}
               onSelectElement={inspector.selectElement}

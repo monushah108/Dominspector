@@ -25,7 +25,30 @@ Peer dependencies: `react` (`^18.0.0 || ^19.0.0`) and `react-dom` (`^18.0.0 || ^
 
 ## Quick Start
 
-### 1. With a Custom AI Callback (Recommended for Production)
+### 1. Zero-Config Drop-In (In-UI API Settings or Direct Props)
+
+Drop `<AIDomInspector />` anywhere in your app — no CSS imports or backend required. Users can click the gear icon inside the **AI Edit** tab to enter an OpenAI or Gemini API key directly in dev, or you can pass props:
+
+```tsx
+import { AIDomInspector } from "react-ai-dom-inspector";
+
+export function Root() {
+  return (
+    <>
+      <YourApp />
+      {import.meta.env.DEV && (
+        <AIDomInspector
+          provider="gemini" // or "openai"
+          apiKey={import.meta.env.VITE_GEMINI_API_KEY}
+          model="gemini-2.0-flash"
+        />
+      )}
+    </>
+  );
+}
+```
+
+### 2. With a Custom AI Callback (Recommended for Production)
 
 Keep API keys on your backend and pass an `onAiEdit` handler:
 
@@ -47,30 +70,6 @@ export function App() {
     >
       <YourApp />
     </AIDomInspector>
-  );
-}
-```
-
-### 2. Standalone Usage with Built-In OpenAI / Gemini Endpoint
-
-You can also render `<AIDomInspector />` anywhere inside your tree without wrapping children:
-
-```tsx
-import { AIDomInspector } from "react-ai-dom-inspector";
-
-export function Root() {
-  return (
-    <>
-      <YourApp />
-      {import.meta.env.DEV && (
-        <AIDomInspector
-          provider="openai"
-          apiEndpoint="https://api.openai.com/v1/chat/completions"
-          apiKey={import.meta.env.VITE_OPENAI_API_KEY}
-          model="gpt-4o-mini"
-        />
-      )}
-    </>
   );
 }
 ```

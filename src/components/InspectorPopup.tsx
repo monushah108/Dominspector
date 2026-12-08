@@ -5,6 +5,7 @@ import type {
   ElementMetadata,
   HistoryStatus
 } from "../types";
+import type { RuntimeAiSettings } from "./AIDomInspector";
 import { CodeAndAiPanel } from "./CodeAndAiPanel";
 import { DomTreeVisualizer } from "./DomTreeVisualizer";
 import { CloseIcon, CrosshairIcon, GripIcon } from "./Icons";
@@ -21,6 +22,9 @@ interface InspectorPopupProps {
   aiLoading: boolean;
   aiError: string | null;
   hasAiConfig: boolean;
+  hasCustomHandler: boolean;
+  runtimeAiSettings: RuntimeAiSettings;
+  onChangeRuntimeAiSettings: (next: RuntimeAiSettings) => void;
   onClose: () => void;
   onReInspect: () => void;
   onSelectElement: (el: HTMLElement) => void;
@@ -46,6 +50,9 @@ export const InspectorPopup: React.FC<InspectorPopupProps> = ({
   aiLoading,
   aiError,
   hasAiConfig,
+  hasCustomHandler,
+  runtimeAiSettings,
+  onChangeRuntimeAiSettings,
   onClose,
   onReInspect,
   onSelectElement,
@@ -194,6 +201,9 @@ export const InspectorPopup: React.FC<InspectorPopupProps> = ({
         aiLoading={aiLoading}
         aiError={aiError}
         hasAiConfig={hasAiConfig}
+        hasCustomHandler={hasCustomHandler}
+        runtimeAiSettings={runtimeAiSettings}
+        onChangeRuntimeAiSettings={onChangeRuntimeAiSettings}
         onCodeChange={onCodeChange}
         onAiSubmit={onAiSubmit}
         onUndo={onUndo}
